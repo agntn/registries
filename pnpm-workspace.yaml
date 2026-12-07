@@ -25,15 +25,15 @@ catalogs:
     "@agntn/tools": 0.2.4
     "@modelcontextprotocol/sdk": 1.32.2
     "@modelcontextprotocol/server": 2.4.0
-    "@nuxtjs/mcp-toolkit": 0.24.3
+    "@nuxtjs/mcp-toolkit": 0.24.5
     agents: 0.33.0
     better-sqlite3: 12.11.1
-    docus: 5.15.0
+    docus: 5.15.1
     h3: 1.15.11
     nuxt: 4.6.4
     ohash: 2.0.12
     ufo: 1.6.4
-    unstorage: 1.17.5
+    unstorage: 1.17.6
     zod: 4.6.7
   dev:
     "@agntn/ox": 0.1.0
@@ -46,16 +46,16 @@ catalogs:
     "@nuxt/ui": 4.12.2
     "@oh-my-pi/omptype": 18.0.11
     "@oh-my-pi/pi-coding-agent": 18.0.11
-    "@types/node": 26.6.5
+    "@types/node": 26.6.11
     "@vueuse/core": 14.4.0
-    ai: 7.0.140
+    ai: 7.0.189
     nuxtseo-layer-devtools: 5.3.16
-    obuild: 0.4.40
+    obuild: 0.4.45
     oxlint-tsgolint: 7.0.2009
     shiki: 4.6.0
     typebox: 1.4.7
     typescript: 5.9.3
-    vite: npm:@voidzero-dev/vite-plus-core@8.3.8000
+    vite: npm:@voidzero-dev/vite-plus-core@8.3.8001
     vite-plus: 1.7.0
     wrangler: 4.162.0
 
