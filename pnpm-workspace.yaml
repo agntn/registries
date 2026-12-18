@@ -21,8 +21,8 @@ minimumReleaseAgeExclude:
 # One version per name, shared by the library and docs/, which bundles the library from ../src.
 catalogs:
   deps:
-    "@agntn/hashes": 0.7.3
-    "@agntn/tools": 0.2.4
+    "@agntn/hashes": 0.8.0
+    "@agntn/tools": 0.4.2
     "@modelcontextprotocol/sdk": 1.32.2
     "@modelcontextprotocol/server": 2.4.0
     "@nuxtjs/mcp-toolkit": 0.24.3
@@ -36,7 +36,7 @@ catalogs:
     unstorage: 1.17.5
     zod: 4.6.7
   dev:
-    "@agntn/ox": 0.1.0
+    "@agntn/ox": 0.2.0
     "@earendil-works/pi-coding-agent": 0.84.4
     "@iconify-json/lucide": 1.2.157
     "@iconify-json/simple-icons": 1.2.103
