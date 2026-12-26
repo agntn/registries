@@ -57,7 +57,15 @@ export default defineConfig({
     globals: true,
     reporters: "dot",
     projects: [
-      { test: { name: "unit", include: ["test/unit/**/*.test.ts"] } },
+      {
+        test: {
+          name: "unit",
+          include: ["test/unit/**/*.test.ts"],
+          alias: [
+            { find: /^@agntn\/registries$/u, replacement: `${import.meta.dirname}/src/index.ts` },
+          ],
+        },
+      },
       { test: { name: "e2e", include: ["test/e2e/**/*.test.ts"] } },
     ],
     coverage: {

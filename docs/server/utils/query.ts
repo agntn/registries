@@ -1,4 +1,4 @@
-import type { H3Event } from "h3";
+import { isError, type H3Event } from "h3";
 import { hash } from "ohash";
 import {
   Client,
@@ -103,7 +103,7 @@ export function cacheKey(prefix: string, params: Readonly<Record<string, unknown
 
 /** Turns a library error into the status the browser can show; the typed hierarchy decides the code. */
 export function toHttpError(error: unknown): never {
-  if (error && typeof error === "object" && "statusCode" in error) {
+  if (isError(error)) {
     throw error;
   }
   if (error instanceof NotFoundError) {
