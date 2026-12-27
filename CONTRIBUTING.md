@@ -2,7 +2,7 @@
 
 ## Setup
 
-`pnpm install`, then the same three checks CI runs: `pnpm lint`, `pnpm typecheck`, `pnpm test:run`. Lint and typecheck build first, so don't be surprised when `dist/` shows up.
+`pnpm install`, then the same three checks CI runs: `pnpm lint`, `pnpm typecheck`, `pnpm test`. Lint and typecheck build first, so don't be surprised when `dist/` shows up. `pnpm test` hands the shell back after one run. For reruns on save, use `pnpm test:watch`.
 
 Running `registries mcp` from this checkout? It serves `src/`, so an edit needs a restart and nothing more. `src/cli.ts` is the exception. Change it and you want `pnpm build`.
 

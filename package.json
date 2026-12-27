@@ -75,8 +75,9 @@
     "lint": "pnpm build && vp lint && vp fmt --check",
     "lint:fix": "vp lint --fix && vp fmt",
     "typecheck": "tsc --noEmit && pnpm build && tsc -p test/tsconfig.json --noEmit && tsc -p tsconfig.extensions.json --noEmit",
-    "test": "vp test watch",
+    "test": "vp test run",
     "test:run": "vp test run",
+    "test:watch": "vp test watch",
     "prepack": "pnpm run build",
     "docs": "pnpm --filter docs dev",
     "docs:build": "pnpm --filter docs build"
