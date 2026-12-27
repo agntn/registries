@@ -105,10 +105,11 @@ export function registriesTools(options: RegistriesToolOptions = {}) {
     defineTool({
       name: "registries_dependencies",
       title: "List Package Dependencies",
-      description: "List dependencies for a versioned package URL.",
+      description:
+        "List dependencies for a package URL. Omit the version to get the latest release and its version number.",
       snippet: "Use registries_dependencies to inspect one package release.",
       guidelines: [
-        "Use registries_dependencies with a versioned PURL such as pkg:npm/lodash@4.17.21.",
+        "Call registries_dependencies with pkg:npm/lodash for the latest release or pkg:npm/lodash@4.17.21 for that exact version.",
       ],
       ...remote,
       input: PURLParams,

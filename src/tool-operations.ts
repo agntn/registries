@@ -1,8 +1,8 @@
 import type { ToolResult } from "@agntn/tools";
 import type { Client } from "./core/client.ts";
 import { InvalidPURLError, PkioError } from "./core/errors.ts";
-import { parsePURL } from "./core/purl.ts";
-import { ecosystems } from "./core/registry.ts";
+import { fullName, parsePURL } from "./core/purl.ts";
+import { create, ecosystems } from "./core/registry.ts";
 import type { Dependency, Maintainer, Package, Version } from "./core/types.ts";
 import {
   bulkFetchPackages,
@@ -64,7 +64,7 @@ function jsonResult<T>(details: T, shown: unknown = details): ToolResult<T> {
   };
 }
 
-function assertPURL(purl: string): void {
+function assertPURL(purl: string) {
   if (typeof purl !== "string" || purl.length === 0) {
     throw new InvalidPURLError(String(purl), "must be a non-empty string");
   }
@@ -79,6 +79,7 @@ function assertPURL(purl: string): void {
   if (Object.hasOwn(parsed.qualifiers, "repository_url")) {
     throw new InvalidPURLError(purl, "repository_url is not allowed in agent tools");
   }
+  return parsed;
 }
 
 function isPURLArray(value: unknown): value is readonly string[] {
@@ -157,10 +158,21 @@ export async function dependenciesOperation(
   params: Readonly<PURLParams>,
   signal?: AbortSignal,
   client?: Client,
-): Promise<ToolResult<{ dependencies: Dependency[] }>> {
-  assertPURL(params.purl);
-  const dependencies = await fetchDependenciesFromPURL(params.purl, signal, client);
-  return jsonResult({ dependencies }, dependencies);
+): Promise<ToolResult<{ dependencies: Dependency[]; version?: string }>> {
+  const parsed = assertPURL(params.purl);
+  if (parsed.version) {
+    const dependencies = await fetchDependenciesFromPURL(params.purl, signal, client);
+    return jsonResult({ dependencies }, dependencies);
+  }
+
+  const registry = await create(parsed.type, undefined, client);
+  const name = fullName(parsed);
+  const { latestVersion: version } = await registry.fetchPackage(name, signal);
+  if (!version) {
+    throw new PkioError(`No latest version for ${name}. Include a version in the PURL.`);
+  }
+  const dependencies = await registry.fetchDependencies(name, version, signal);
+  return jsonResult({ version, dependencies });
 }
 
 export async function maintainersOperation(

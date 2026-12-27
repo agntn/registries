@@ -59,9 +59,9 @@ Returns `{ order, total, omitted, versions }`: the 20 newest releases unless `li
 { "purl": "pkg:pypi/flask@3.1.1" }
 ```
 
-Returns `{ dependencies }`: names, version constraints, scope (runtime/development/test/build/optional), optional flag.
+A pinned release returns `{ dependencies }`: names, version constraints, scope (runtime/development/test/build/optional), optional flag.
 
-**Note:** The PURL must include a version. Without it, the tool returns an error.
+Want the latest? Pass `pkg:pypi/flask`. The tool returns `{ version, dependencies }`. Use that `version` to pin the next lookup.
 
 ### `maintainersTool` (`registries_maintainers`)
 
