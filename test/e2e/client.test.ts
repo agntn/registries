@@ -124,10 +124,14 @@ describe("Client", () => {
       expect(requests).toBe(2);
     });
 
-    it("stops retrying once the caller aborts", async () => {
+    it("stops retrying once the caller aborts", async ({ onTestFinished }) => {
       const controller = new AbortController();
       const client = new Client({ maxRetries: 5, baseDelay: 50 });
-      setTimeout(() => controller.abort(), 20);
+      const abort = () => controller.abort();
+      server.once("request", abort);
+      onTestFinished(() => {
+        server.off("request", abort);
+      });
 
       const outcome = await settle(client.getJSON(url, controller.signal), 500);
 
@@ -139,11 +143,14 @@ describe("Client", () => {
       retryAfter = "5";
       const controller = new AbortController();
       const client = new Client({ maxRetries: 1, baseDelay: 10 });
-      setTimeout(() => controller.abort(), 50);
+      using timers = vi.spyOn(globalThis, "setTimeout");
 
-      const outcome = await settle(client.getJSON(url, controller.signal), 500);
+      const outcome = settle(client.getJSON(url, controller.signal), 500);
+      // A sent 503 doesn't mean the client has started waiting yet.
+      await vi.waitFor(() => expect(timers).toHaveBeenCalledWith(expect.any(Function), 5000));
+      controller.abort();
 
-      expect(outcome).toMatchObject({ name: HTTPError.name, statusCode: 0 });
+      expect(await outcome).toMatchObject({ name: HTTPError.name, statusCode: 0 });
       expect(requests).toBe(1);
     });
   });
