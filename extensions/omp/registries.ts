@@ -24,5 +24,5 @@ function loadTools(): Promise<ToolsModule> {
 export default async function registriesExtension(pi: ExtensionAPI): Promise<void> {
   const { registriesTools } = await loadTools();
   pi.setLabel("Registries");
-  registerOmpTools(pi, registriesTools(), { Text: pi.pi.Text });
+  registerOmpTools(pi, registriesTools());
 }
