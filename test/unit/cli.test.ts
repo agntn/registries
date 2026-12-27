@@ -245,6 +245,39 @@ describe.skipIf(!existsSync(join(root, "dist/cli.mjs")))(
       }
     });
 
+    it.each(builds)("keeps MCP 2026 after a bare roots notification, from the $from", (build) => {
+      const params = {
+        _meta: {
+          "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+          "io.modelcontextprotocol/clientInfo": { name: "registries-test", version: "1.0.0" },
+          "io.modelcontextprotocol/clientCapabilities": { elicitation: { form: {} } },
+        },
+      };
+      const input = [
+        { id: 1, method: "server/discover", params },
+        { method: "notifications/roots/list_changed", params: {} },
+        { id: 2, method: "tools/list", params },
+      ]
+        .map((message) => JSON.stringify({ jsonrpc: "2.0", ...message }))
+        .join("\n");
+      const { status, stdout } = spawnSync(process.execPath, [join(root, "dist/cli.mjs"), "mcp"], {
+        encoding: "utf8",
+        env: { ...env, ...build.env },
+        input: `${input}\n`,
+        timeout: 20_000,
+      });
+
+      expect(status).toBe(0);
+      const replies = stdout
+        .trim()
+        .split("\n")
+        .map((line): unknown => JSON.parse(line));
+      expect(replies).toMatchObject([
+        { id: 1, result: { resultType: "complete" } },
+        { id: 2, result: { resultType: "complete", tools: toolNames.map((name) => ({ name })) } },
+      ]);
+    });
+
     it.each(builds)(
       "should still open a 2025 client with initialize, from the $from",
       async (build) => {
