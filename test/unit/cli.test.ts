@@ -334,6 +334,45 @@ describe.skipIf(!existsSync(join(root, "dist/cli.mjs")))(
       }
     });
 
+    it("should forward progress but warn before retrying a call that ran during a pull", async () => {
+      const checkout = copyCheckout(tmpdir());
+      symlinkSync(join(root, "node_modules"), join(checkout, "node_modules"), "dir");
+      const tools = join(checkout, "src/tools.ts");
+      /* Keep the real package tool's retry policy. Write a file instead of hitting npm. */
+      const source = readFileSync(tools, "utf8");
+      const patched = source.replace(
+        `async (args, { signal }) =>
+        (await loadOperations()).packageOperation(args, signal, client)`,
+        `async (_, { progress }) => {
+          progress?.("Reading metadata");
+          writeFileSync(new URL("./pulled.ts", import.meta.url), "export {};");
+          return (await loadOperations()).ecosystemsOperation();
+        }`,
+      );
+      if (patched === source) throw new Error("Could not isolate registries_package from npm");
+      writeFileSync(tools, `import { writeFileSync } from "node:fs";\n${patched}`);
+      const client = await connect(checkout);
+      try {
+        const updates: unknown[] = [];
+        const request = { name: "registries_package", arguments: { purl: "pkg:npm/lodash" } };
+        const reply = await client.callTool(request, {
+          onprogress: (update) => updates.push(update),
+        });
+
+        expect(updates).toEqual([{ progress: 1, message: "Reading metadata" }]);
+        expect(existsSync(join(checkout, "src/pulled.ts"))).toBe(true);
+        expect(reply.isError).toBe(true);
+        const [answer] = reply.content;
+        expect(answer?.type === "text" && answer.text).toBe(
+          `${refused.content[0]?.text}\nThe call's answer was dropped, and it may have run. Check before retrying.`,
+        );
+        expect(await client.callTool(request)).toMatchObject(refused);
+      } finally {
+        await client.close();
+        rmSync(checkout, { recursive: true, force: true });
+      }
+    });
+
     it("should refuse whatever a call returns once a pull lands mid-call", async () => {
       const checkout = copyCheckout(tmpdir());
       symlinkSync(join(root, "node_modules"), join(checkout, "node_modules"), "dir");
