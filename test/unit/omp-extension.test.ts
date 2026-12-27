@@ -1,6 +1,11 @@
 import type { TSchema } from "typebox";
 import { Value } from "typebox/value";
-import type { ExtensionAPI, ExtensionContext, ToolDefinition } from "@oh-my-pi/pi-coding-agent";
+import type {
+  ExtensionAPI,
+  ExtensionContext,
+  Theme,
+  ToolDefinition,
+} from "@oh-my-pi/pi-coding-agent";
 import registriesExtension from "../../extensions/omp/registries.ts";
 import { registriesTools } from "../../src/tools.ts";
 
@@ -22,7 +27,6 @@ async function registerExtensionTools(): Promise<RegisteredExtension> {
   let label: string | undefined;
   const api = {
     typebox: { Type: { Unsafe: (schema: unknown) => schema } },
-    pi: { Text: class {} },
     setLabel(value: string) {
       label = value;
     },
@@ -63,6 +67,24 @@ describe("registries OMP extension", () => {
       "registries_ecosystems",
     ]);
     for (const tool of tools.values()) expect(tool.approval).toBe("read");
+  });
+
+  const symbol = (key: string) => key;
+  it.each([
+    { host: "OMP 18", glyphs: { symbol } },
+    { host: "OMP 19.2", glyphs: { symbols: { symbol } } },
+  ])("shows the package title without a host Text constructor on $host", async ({ glyphs }) => {
+    const { tools } = await registerExtensionTools();
+    const theme = { ...glyphs, fg: (_color: string, value: string) => value };
+    const row = tools
+      .get("registries_package")
+      ?.renderCall?.(
+        { purl: "pkg:npm/lodash" } as never,
+        { expanded: false, isPartial: false },
+        theme as unknown as Theme,
+      );
+
+    expect(row?.render(80).join("\n")).toContain("Get Package Metadata");
   });
 
   it("bounds bulk package lookups", async () => {
