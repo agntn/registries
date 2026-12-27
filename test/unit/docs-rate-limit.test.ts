@@ -1,4 +1,35 @@
+import type { ToolDefinition } from "@agntn/tools";
 import { rateLimitSubject } from "../../docs/server/utils/client-key.ts";
+
+describe("hosted dependency queries", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it.each([
+    ["pkg:npm/%40vue/reactivity", 2],
+    ["pkg:npm/%40vue/reactivity@3.5.0", 1],
+    ["pkg:npm/example#src/@scope", 2],
+    ["not-a-purl", 1],
+  ] as const)("charges %s before calling the registry", async (purl, cost) => {
+    const query = await vi.importActual<{
+      admitQueries: (event: unknown, count: number) => Promise<boolean>;
+    }>("../../docs/server/utils/query.ts");
+    const { siteTools } = await vi.importActual<{
+      siteTools: () => readonly ToolDefinition[];
+    }>("../../docs/server/utils/registries-mcp.ts");
+    const event = {};
+    vi.stubGlobal("useEvent", () => event);
+    const admit = vi.spyOn(query, "admitQueries").mockResolvedValue(false);
+    const tool = siteTools().find(({ name }) => name === "registries_dependencies")!;
+
+    const result = await tool.execute({ purl }, {});
+
+    expect(result.isError).toBe(true);
+    expect(admit).toHaveBeenCalledWith(event, cost);
+  });
+});
 
 describe("docs rate limit subject", () => {
   it("should count every address of one IPv6 /64 as one client", () => {

@@ -1,4 +1,5 @@
 import type { ToolDefinition, ToolResult } from "@agntn/tools";
+import { InvalidPURLError, parsePURL } from "@agntn/registries";
 import { registriesTools } from "../../../src/tools.ts";
 import { admitQueries, RATE_LIMIT, siteClient } from "./query";
 
@@ -6,7 +7,7 @@ import { admitQueries, RATE_LIMIT, siteClient } from "./query";
 const LOCAL_HINT = "or run npx -y @agntn/registries mcp, which asks the registries from your machine";
 
 /**
- * Queries a call spends from {@link RATE_LIMIT}: one per PURL, none for the ecosystem list.
+ * One query per PURL, plus one to find the latest release. The ecosystem list is local.
  *
  * @param {string} name - The tool's name.
  * @param {unknown} args - The arguments, already checked against the tool's schema.
@@ -14,7 +15,17 @@ const LOCAL_HINT = "or run npx -y @agntn/registries mcp, which asks the registri
  */
 function queryCost(name: string, args: unknown): number {
   if (name === "registries_ecosystems") return 0;
-  const purls = typeof args === "object" && args !== null && "purls" in args ? args.purls : undefined;
+  if (typeof args !== "object" || args === null) return 1;
+  if (name === "registries_dependencies" && "purl" in args && typeof args.purl === "string") {
+    try {
+      return parsePURL(args.purl).version ? 1 : 2;
+    } catch (error) {
+      // Leave the PURL error to the tool, just like every other lookup.
+      if (!(error instanceof InvalidPURLError)) throw error;
+      return 1;
+    }
+  }
+  const purls = "purls" in args ? args.purls : undefined;
   return name === "registries_bulk_packages" && Array.isArray(purls) ? Math.max(1, purls.length) : 1;
 }
 

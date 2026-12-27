@@ -66,6 +66,39 @@ describe("registry tool operations", () => {
     expect(JSON.parse(text)).toEqual(JSON.parse(JSON.stringify(shown, null, 2)));
   });
 
+  it("reports the release behind an unpinned dependency list", async () => {
+    const client = new Client();
+    const signal = new AbortController().signal;
+    const get = vi
+      .spyOn(client, "getJSON")
+      .mockResolvedValueOnce({ name: "example", "dist-tags": { latest: "2.1.0" }, versions: {} })
+      .mockResolvedValueOnce({ dependencies: { child: "^3" } });
+
+    const { content, details } = await dependenciesOperation(
+      { purl: "pkg:npm/example" },
+      signal,
+      client,
+    );
+
+    expect(get).toHaveBeenNthCalledWith(1, expect.stringMatching(/\/example$/), signal);
+    expect(get).toHaveBeenNthCalledWith(2, expect.stringMatching(/\/example\/2\.1\.0$/), signal);
+    expect(details).toMatchObject({
+      version: "2.1.0",
+      dependencies: [{ name: "child", requirements: "^3" }],
+    });
+    expect(content).toEqual([{ type: "text", text: JSON.stringify(details) }]);
+  });
+
+  it("asks for a pin when the registry has no latest release", async () => {
+    const client = new Client();
+    const get = vi.spyOn(client, "getJSON").mockResolvedValue({ "dist-tags": {}, versions: {} });
+
+    await expect(
+      dependenciesOperation({ purl: "pkg:npm/example" }, undefined, client),
+    ).rejects.toThrow("No latest version for example");
+    expect(get).toHaveBeenCalledTimes(1);
+  });
+
   function npmHistory(count: number): Record<string, unknown> {
     const numbers = Array.from({ length: count }, (_, index) => `1.${index}.0`);
     return {
