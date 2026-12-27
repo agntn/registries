@@ -29,4 +29,5 @@ jobs:
         run: pnpm build
 
       - name: Test
-        run: pnpm test:run
+        timeout-minutes: 10
+        run: pnpm test </dev/null
