@@ -1,4 +1,4 @@
-import { callTool, createMcpServer as createToolServer, errorResult } from "@agntn/tools/mcp";
+import { createMcpServer as createToolServer } from "@agntn/tools/mcp";
 import type { Server } from "@modelcontextprotocol/server";
 import { serverInfo } from "./server-info.ts";
 import { registriesTools } from "./tools.ts";
@@ -22,16 +22,10 @@ async function watchSource(): Promise<() => boolean> {
  */
 export function createMcpServer(): Server {
   const tools = registriesTools();
-  const server = createToolServer(serverInfo, tools);
-  if (!import.meta.url.endsWith(".ts")) return server;
+  if (!import.meta.url.endsWith(".ts")) return createToolServer(serverInfo, tools);
 
   const watching = watchSource();
-  server.setRequestHandler("tools/call", async (request, ctx) => {
-    const changed = await watching;
-    if (changed()) return errorResult(RESTART);
-    const { name, arguments: args = {} } = request.params;
-    const result = await callTool(serverInfo, tools, name, args, { signal: ctx.mcpReq.signal });
-    return changed() ? errorResult(RESTART) : result;
+  return createToolServer(serverInfo, tools, {
+    refuse: async () => ((await watching)() ? RESTART : undefined),
   });
-  return server;
 }
