@@ -61,8 +61,10 @@ describe("Client", () => {
     let url = "";
     let stalledRequests = Number.POSITIVE_INFINITY;
     let retryAfter: string | null = null;
+    let firstTimeout: AbortController | undefined;
     const server = createServer((_request, response) => {
       requests++;
+      if (requests === 1) firstTimeout?.abort(new DOMException("Timed out", "TimeoutError"));
       if (retryAfter !== null) {
         response.writeHead(503, { Connection: "close", "Retry-After": retryAfter });
         response.end();
@@ -91,7 +93,17 @@ describe("Client", () => {
       requests = 0;
       stalledRequests = Number.POSITIVE_INFINITY;
       retryAfter = null;
+      firstTimeout = undefined;
     });
+
+    function timeoutOnArrival() {
+      // Only the first attempt should expire, not the trip to localhost.
+      firstTimeout = new AbortController();
+      return vi
+        .spyOn(AbortSignal, "timeout")
+        .mockReturnValueOnce(firstTimeout.signal)
+        .mockReturnValueOnce(new AbortController().signal);
+    }
 
     async function settle(request: Readonly<Promise<unknown>>, within: number): Promise<unknown> {
       return Promise.race([
@@ -106,22 +118,26 @@ describe("Client", () => {
     it("keeps the timeout while a caller signal stays active", async () => {
       const controller = new AbortController();
       const client = new Client({ timeout: 50, maxRetries: 0 });
+      using timeouts = timeoutOnArrival();
 
       const outcome = await settle(client.getJSON(url, controller.signal), 1000);
 
       expect(outcome).toMatchObject({ name: HTTPError.name, statusCode: 0 });
       expect(controller.signal.aborted).toBe(false);
+      expect(timeouts.mock.calls).toEqual([[50]]);
       expect(requests).toBe(1);
     });
 
     it("retries a timed out attempt with a fresh timeout", async () => {
       stalledRequests = 1;
       const client = new Client({ timeout: 50, maxRetries: 1, baseDelay: 10 });
+      using timeouts = timeoutOnArrival();
 
       await expect(client.getJSON(url, new AbortController().signal)).resolves.toEqual({
         ok: true,
       });
       expect(requests).toBe(2);
+      expect(timeouts.mock.calls).toEqual([[50], [50]]);
     });
 
     it("stops retrying once the caller aborts", async ({ onTestFinished }) => {
