@@ -14,9 +14,14 @@ export const DEFAULT_TTL = {
 
 export type EntryType = keyof typeof DEFAULT_TTL;
 
+export interface CacheKeyOptions {
+  readonly type: EntryType;
+  readonly version?: string;
+}
+
 /** A single cached entry tracked in the lockfile. */
 export interface LockfileEntry {
-  /** PURL-style key: 'npm:lodash', 'cargo:serde' */
+  /** Storage key, e.g. `npm:lodash:package`. */
   key: string;
   /** What kind of data: package, versions, dependencies, maintainers */
   type: EntryType;
@@ -69,20 +74,15 @@ export async function writeLockfile(lockfile: Lockfile, storage?: Storage): Prom
 }
 
 /**
- * Build a stable cache key.
+ * Build the key shared by storage and the lockfile.
  *
  * @param ecosystem - Registry ecosystem.
- * @param name - Package name.
- * @param type - Cached data type.
- * @param version - Optional package version.
+ * @param name - Package name, scope included.
+ * @param options - Entry type and, for dependencies, the package version.
  * @returns {string} The cache key.
  */
-export function cacheKey(
-  ecosystem: string,
-  name: string,
-  type: EntryType,
-  version?: string,
-): string {
+export function cacheKey(ecosystem: string, name: string, options: CacheKeyOptions): string {
+  const { type, version } = options;
   const base = `${ecosystem}:${name}:${type}`;
   return version ? `${base}:${version}` : base;
 }

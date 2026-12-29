@@ -145,7 +145,7 @@ export class CargoRegistry extends Registry {
         },
       };
     } catch (error) {
-      rethrowFetchError(error, this.ecosystem(), name);
+      rethrowFetchError(error, this.ecosystem(), { name });
     }
   }
 
@@ -176,7 +176,7 @@ export class CargoRegistry extends Registry {
 
       return versions;
     } catch (error) {
-      rethrowFetchError(error, this.ecosystem(), name);
+      rethrowFetchError(error, this.ecosystem(), { name });
     }
   }
 
@@ -212,7 +212,7 @@ export class CargoRegistry extends Registry {
 
       return dependencies;
     } catch (error) {
-      rethrowFetchError(error, this.ecosystem(), name, version);
+      rethrowFetchError(error, this.ecosystem(), { name, version });
     }
   }
 
@@ -236,7 +236,7 @@ export class CargoRegistry extends Registry {
 
       return maintainers;
     } catch (error) {
-      rethrowFetchError(error, this.ecosystem(), name);
+      rethrowFetchError(error, this.ecosystem(), { name });
     }
   }
 

@@ -98,7 +98,7 @@ export class RubyGemsRegistry extends Registry {
         metadata: data.metadata ?? {},
       };
     } catch (error) {
-      rethrowFetchError(error, this.ecosystem(), name);
+      rethrowFetchError(error, this.ecosystem(), { name });
     }
   }
 
@@ -125,7 +125,7 @@ export class RubyGemsRegistry extends Registry {
 
       return versions;
     } catch (error) {
-      rethrowFetchError(error, this.ecosystem(), name);
+      rethrowFetchError(error, this.ecosystem(), { name });
     }
   }
 
@@ -166,7 +166,7 @@ export class RubyGemsRegistry extends Registry {
 
       return dependencies;
     } catch (error) {
-      rethrowFetchError(error, this.ecosystem(), name, version);
+      rethrowFetchError(error, this.ecosystem(), { name, version });
     }
   }
 
@@ -190,7 +190,7 @@ export class RubyGemsRegistry extends Registry {
 
       return maintainers;
     } catch (error) {
-      rethrowFetchError(error, this.ecosystem(), name);
+      rethrowFetchError(error, this.ecosystem(), { name });
     }
   }
 

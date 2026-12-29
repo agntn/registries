@@ -34,24 +34,29 @@ describe("lockfile", () => {
 
   describe("cacheKey", () => {
     it("builds key without version", () => {
-      const key = cacheKey("npm", "lodash", "package");
+      const key = cacheKey("npm", "lodash", { type: "package" });
       expect(key).toBe("npm:lodash:package");
     });
 
     it("builds key with version", () => {
-      const key = cacheKey("npm", "lodash", "dependencies", "4.17.21");
+      const key = cacheKey("npm", "lodash", { type: "dependencies", version: "4.17.21" });
       expect(key).toBe("npm:lodash:dependencies:4.17.21");
     });
 
     it("handles different ecosystems", () => {
-      const npmKey = cacheKey("npm", "pkg", "versions");
-      const cargoKey = cacheKey("cargo", "pkg", "versions");
+      const npmKey = cacheKey("npm", "pkg", { type: "versions" });
+      const cargoKey = cacheKey("cargo", "pkg", { type: "versions" });
       expect(npmKey).not.toBe(cargoKey);
     });
 
     it("handles scoped package names", () => {
-      const key = cacheKey("npm", "@babel/core", "package");
+      const key = cacheKey("npm", "@babel/core", { type: "package" });
       expect(key).toBe("npm:@babel/core:package");
+    });
+
+    it("finds a scoped dependency entry written by the positional API", () => {
+      const key = cacheKey("npm", "@babel/core", { type: "dependencies", version: "7.28.0" });
+      expect(key).toBe("npm:@babel/core:dependencies:7.28.0");
     });
   });
 

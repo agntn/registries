@@ -159,9 +159,7 @@ describe("registry tool operations", () => {
       await expect(versionsOperation(params, undefined, client)).rejects.toThrow(
         'Version limit must be a positive integer or "all"',
       );
-      await expect(
-        fetchRecentVersions("pkg:npm/example", limit as never, undefined, client),
-      ).rejects.toThrow("Version limit");
+      await expect(fetchRecentVersions(params, undefined, client)).rejects.toThrow("Version limit");
       expect(request).not.toHaveBeenCalled();
     },
   );

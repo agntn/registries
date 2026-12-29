@@ -106,7 +106,7 @@ export class NpmRegistry extends Registry {
         metadata: {},
       };
     } catch (error) {
-      rethrowFetchError(error, this.ecosystem(), name);
+      rethrowFetchError(error, this.ecosystem(), { name });
     }
   }
 
@@ -137,7 +137,7 @@ export class NpmRegistry extends Registry {
         };
       });
     } catch (error) {
-      rethrowFetchError(error, this.ecosystem(), name);
+      rethrowFetchError(error, this.ecosystem(), { name });
     }
   }
 
@@ -151,16 +151,16 @@ export class NpmRegistry extends Registry {
 
     try {
       const versionData = await this.client.getJSON<NpmVersion>(url, signal);
-      const optionalNames = Object.keys(versionData.optionalDependencies ?? {});
-
       return [
-        ...this.mapDependencies(versionData.dependencies, "runtime", false, optionalNames),
-        ...this.mapDependencies(versionData.devDependencies, "development", false),
-        ...this.mapDependencies(versionData.optionalDependencies, "runtime", true),
-        ...this.mapDependencies(versionData.peerDependencies, "runtime", false),
+        ...this.mapDependencies(versionData.dependencies, "runtime", {
+          exclude: versionData.optionalDependencies,
+        }),
+        ...this.mapDependencies(versionData.devDependencies, "development"),
+        ...this.mapDependencies(versionData.optionalDependencies, "runtime", { optional: true }),
+        ...this.mapDependencies(versionData.peerDependencies, "runtime"),
       ];
     } catch (error) {
-      rethrowFetchError(error, this.ecosystem(), name, version);
+      rethrowFetchError(error, this.ecosystem(), { name, version });
     }
   }
 
@@ -178,7 +178,7 @@ export class NpmRegistry extends Registry {
         latestVersion?.contributors,
       );
     } catch (error) {
-      rethrowFetchError(error, this.ecosystem(), name);
+      rethrowFetchError(error, this.ecosystem(), { name });
     }
   }
 
@@ -211,13 +211,13 @@ export class NpmRegistry extends Registry {
   private mapDependencies(
     entries: Readonly<Record<string, string>> | undefined,
     scope: Dependency["scope"],
-    optional: boolean,
-    excluded: readonly string[] = [],
+    options?: { readonly optional?: boolean; readonly exclude?: Readonly<Record<string, string>> },
   ): Dependency[] {
     const dependencies: Dependency[] = [];
+    const optional = options?.optional ?? false;
 
     for (const [name, requirements] of Object.entries(entries ?? {})) {
-      if (excluded.includes(name)) continue;
+      if (options?.exclude && Object.hasOwn(options.exclude, name)) continue;
       dependencies.push({ name, requirements, scope, optional });
     }
 

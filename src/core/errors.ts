@@ -90,18 +90,16 @@ export class InvalidPURLError extends PkioError {
  *
  * @param error - The value the client rejected with.
  * @param ecosystem - Ecosystem key of the adapter.
- * @param packageName - Package the request was about.
- * @param version - Version the request was about, when it had one.
+ * @param target - Package name and the version requested, if any.
  * @returns {never} Always throws.
  */
 export function rethrowFetchError(
   error: unknown,
   ecosystem: string,
-  packageName: string,
-  version = "",
+  target: { readonly name: string; readonly version?: string },
 ): never {
   if (error instanceof HTTPError && error.isNotFound()) {
-    throw new NotFoundError(ecosystem, packageName, version);
+    throw new NotFoundError(ecosystem, target.name, target.version);
   }
   throw error;
 }

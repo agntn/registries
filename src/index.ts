@@ -66,4 +66,4 @@ export {
   pruneStale,
   DEFAULT_TTL,
 } from "./cache/lockfile.ts";
-export type { Lockfile, LockfileEntry, EntryType } from "./cache/lockfile.ts";
+export type { Lockfile, LockfileEntry, EntryType, CacheKeyOptions } from "./cache/lockfile.ts";
