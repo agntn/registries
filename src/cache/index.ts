@@ -20,7 +20,7 @@ export {
   pruneStale,
   DEFAULT_TTL,
 } from "./lockfile.ts";
-export type { Lockfile, LockfileEntry, EntryType } from "./lockfile.ts";
+export type { Lockfile, LockfileEntry, EntryType, CacheKeyOptions } from "./lockfile.ts";
 
 // Convenience
 import type { Storage } from "unstorage";

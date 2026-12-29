@@ -2,6 +2,8 @@ import oxfmt from "@agntn/ox/oxfmt";
 import oxlint from "@agntn/ox/oxlint";
 import { defineConfig } from "vite-plus";
 
+const [severity, readonlyOptions] = oxlint.rules["typescript/prefer-readonly-parameter-types"];
+
 /** Lint, format and test run on Vite+. The build stays on obuild (`build.config.ts`). */
 export default defineConfig({
   /** `docs/tsconfig.json` points at `.nuxt/`, which CI never generates. */
@@ -12,21 +14,13 @@ export default defineConfig({
     rules: {
       ...oxlint.rules,
       "typescript/prefer-readonly-parameter-types": [
-        "error",
+        severity,
         {
+          ...readonlyOptions,
           allow: [
-            { from: "file", name: "ToolResult" },
-            {
-              from: "package",
-              name: ["ExtensionAPI", "ToolDefinition"],
-              package: "@earendil-works/pi-coding-agent",
-            },
-            {
-              from: "package",
-              name: ["ExtensionAPI", "ToolDefinition"],
-              package: "@oh-my-pi/pi-coding-agent",
-            },
-            { from: "lib", name: ["AbortSignal", "ErrorOptions"] },
+            ...readonlyOptions.allow,
+            { from: "package", name: "ToolDefinition", package: "@earendil-works/pi-coding-agent" },
+            { from: "lib", name: "ErrorOptions" },
             { from: "file", name: "Client", path: "./src/core/client.ts" },
             {
               from: "file",
@@ -47,7 +41,6 @@ export default defineConfig({
             },
             { from: "package", name: "Storage", package: "unstorage" },
           ],
-          ignoreInferredTypes: true,
         },
       ],
     },

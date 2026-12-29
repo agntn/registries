@@ -230,12 +230,7 @@ export class AlpmRegistry extends Registry {
     const currentVersion = this.formatVersion(result);
     this.assertVersionMatches(name, version, currentVersion);
 
-    return this.buildDependencies(
-      result.depends,
-      result.makedepends,
-      result.optdepends,
-      result.checkdepends,
-    );
+    return this.buildDependencies(result);
   }
 
   private async fetchOfficialMaintainers(
@@ -267,7 +262,7 @@ export class AlpmRegistry extends Registry {
       // Prefer x86_64 arch, fall back to first result
       return data.results.find((r) => r.arch === "x86_64") ?? data.results[0]!;
     } catch (error) {
-      rethrowFetchError(error, this.ecosystem(), name);
+      rethrowFetchError(error, this.ecosystem(), { name });
     }
   }
 
@@ -323,12 +318,12 @@ export class AlpmRegistry extends Registry {
     const result = await this.fetchAurInfo(name, signal);
     this.assertVersionMatches(`aur/${name}`, version, result.Version);
 
-    return this.buildDependencies(
-      result.Depends ?? [],
-      result.MakeDepends ?? [],
-      result.OptDepends ?? [],
-      result.CheckDepends ?? [],
-    );
+    return this.buildDependencies({
+      depends: result.Depends ?? [],
+      makedepends: result.MakeDepends ?? [],
+      optdepends: result.OptDepends ?? [],
+      checkdepends: result.CheckDepends ?? [],
+    });
   }
 
   private async fetchAurMaintainers(name: string, signal?: AbortSignal): Promise<Maintainer[]> {
@@ -360,7 +355,7 @@ export class AlpmRegistry extends Registry {
 
       return data.results[0]!;
     } catch (error) {
-      rethrowFetchError(error, this.ecosystem(), `aur/${name}`);
+      rethrowFetchError(error, this.ecosystem(), { name: `aur/${name}` });
     }
   }
 
@@ -398,11 +393,11 @@ export class AlpmRegistry extends Registry {
   }
 
   private buildDependencies(
-    depends: readonly string[],
-    makedepends: readonly string[],
-    optdepends: readonly string[],
-    checkdepends: readonly string[],
+    groups: Readonly<
+      Record<"depends" | "makedepends" | "optdepends" | "checkdepends", readonly string[]>
+    >,
   ): Dependency[] {
+    const { depends, makedepends, optdepends, checkdepends } = groups;
     const dependencies: Dependency[] = [];
 
     for (const dep of depends) {

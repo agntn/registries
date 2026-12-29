@@ -122,20 +122,18 @@ function versionsLimit(limit: unknown): number {
 /**
  * The newest releases of one package, cut to the limit an agent asked for.
  *
- * @param purl - Package URL.
- * @param limit - How many versions to return, `"all"` for the whole history; 20 when absent.
+ * @param params - Package URL and release limit, or `"all"` for the whole history.
  * @param signal - Optional cancellation signal.
  * @param client - Optional HTTP client.
  * @returns {Promise<RecentVersions>} The versions shown and how many were left out.
  */
 export async function fetchRecentVersions(
-  purl: string,
-  limit?: number | "all",
+  params: Readonly<VersionsParams>,
   signal?: AbortSignal,
   client?: Client,
 ): Promise<RecentVersions> {
-  const max = versionsLimit(limit);
-  const all = await fetchVersionsFromPURL(purl, signal, client);
+  const max = versionsLimit(params.limit);
+  const all = await fetchVersionsFromPURL(params.purl, signal, client);
   const versions = selectRecentVersions(all, max);
   return {
     order: "newest first",
@@ -151,7 +149,7 @@ export async function versionsOperation(
   client?: Client,
 ): Promise<ToolResult<RecentVersions>> {
   assertPURL(params.purl);
-  return jsonResult(await fetchRecentVersions(params.purl, params.limit, signal, client));
+  return jsonResult(await fetchRecentVersions(params, signal, client));
 }
 
 export async function dependenciesOperation(

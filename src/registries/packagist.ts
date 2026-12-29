@@ -93,7 +93,7 @@ export class PackagistRegistry extends Registry {
         metadata: {},
       };
     } catch (error) {
-      rethrowFetchError(error, this.ecosystem(), name);
+      rethrowFetchError(error, this.ecosystem(), { name });
     }
   }
 
@@ -121,7 +121,7 @@ export class PackagistRegistry extends Registry {
 
       return versions;
     } catch (error) {
-      rethrowFetchError(error, this.ecosystem(), name);
+      rethrowFetchError(error, this.ecosystem(), { name });
     }
   }
 
@@ -173,7 +173,7 @@ export class PackagistRegistry extends Registry {
 
       return dependencies;
     } catch (error) {
-      rethrowFetchError(error, this.ecosystem(), name, version);
+      rethrowFetchError(error, this.ecosystem(), { name, version });
     }
   }
 
@@ -185,7 +185,7 @@ export class PackagistRegistry extends Registry {
       const data = await this.client.getJSON<PackagistPackageResponse>(url, signal);
       return this.collectMaintainers(Object.values(data.package.versions));
     } catch (error) {
-      rethrowFetchError(error, this.ecosystem(), name);
+      rethrowFetchError(error, this.ecosystem(), { name });
     }
   }
 

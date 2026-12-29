@@ -180,7 +180,7 @@ export class PyPIRegistry extends Registry {
         metadata: {},
       };
     } catch (error) {
-      rethrowFetchError(error, this.ecosystem(), name);
+      rethrowFetchError(error, this.ecosystem(), { name });
     }
   }
 
@@ -198,7 +198,7 @@ export class PyPIRegistry extends Registry {
         this.toVersion(normalized, version, files),
       );
     } catch (error) {
-      rethrowFetchError(error, this.ecosystem(), name);
+      rethrowFetchError(error, this.ecosystem(), { name });
     }
   }
 
@@ -225,7 +225,7 @@ export class PyPIRegistry extends Registry {
 
       return dependencies;
     } catch (error) {
-      rethrowFetchError(error, this.ecosystem(), name, version);
+      rethrowFetchError(error, this.ecosystem(), { name, version });
     }
   }
 
@@ -260,7 +260,7 @@ export class PyPIRegistry extends Registry {
 
       return maintainers;
     } catch (error) {
-      rethrowFetchError(error, this.ecosystem(), name);
+      rethrowFetchError(error, this.ecosystem(), { name });
     }
   }
 

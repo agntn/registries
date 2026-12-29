@@ -204,7 +204,7 @@ describe("CachedRegistry", () => {
       await cached.fetchPackage("react");
 
       const lockfile = await readLockfile();
-      const key = cacheKey("npm", "react", "package");
+      const key = cacheKey("npm", "react", { type: "package" });
       const entry = lockfile.entries[key];
       expect(entry).toBeDefined();
       expect(entry?.latestVersion).toBe("18.2.0");
@@ -269,7 +269,7 @@ describe("CachedRegistry", () => {
       expect(fetchCount).toBe(1);
 
       // Corrupt the lockfile entry integrity
-      const key = cacheKey("npm", "pkg", "package");
+      const key = cacheKey("npm", "pkg", { type: "package" });
       const entry = mockLockfile.entries[key];
       if (entry) {
         entry.integrity = "sha256-corrupted";
@@ -341,7 +341,7 @@ describe("CachedRegistry", () => {
       expect(fetchCount).toBe(1);
 
       // Manually expire the cache entry
-      const key = cacheKey("npm", "pkg", "versions");
+      const key = cacheKey("npm", "pkg", { type: "versions" });
       const entry = mockLockfile.entries[key];
       if (entry) {
         entry.fetchedAt = Date.now() - 2000000; // Older than TTL
@@ -377,7 +377,7 @@ describe("CachedRegistry", () => {
 
       // Simulate JSON round-trip: replace cached Date with its ISO string
       // (this is what the real fs driver does via JSON.stringify/parse)
-      const key = cacheKey("npm", "pkg", "versions");
+      const key = cacheKey("npm", "pkg", { type: "versions" });
       const stored = (await cached.storage.getItem(key)) as Array<Record<string, unknown>>;
       if (stored) {
         stored[0]["publishedAt"] = "2024-06-15T12:00:00.000Z";
@@ -481,7 +481,7 @@ describe("CachedRegistry", () => {
       expect(fetchCount).toBe(1);
 
       // Manually expire the cache entry
-      const key = cacheKey("npm", "pkg", "dependencies", "1.0.0");
+      const key = cacheKey("npm", "pkg", { type: "dependencies", version: "1.0.0" });
       const entry = mockLockfile.entries[key];
       if (entry) {
         entry.fetchedAt = Date.now() - 90000000; // Older than 24 hours
@@ -545,7 +545,7 @@ describe("CachedRegistry", () => {
       expect(fetchCount).toBe(1);
 
       // Manually expire the cache entry
-      const key = cacheKey("npm", "pkg", "maintainers");
+      const key = cacheKey("npm", "pkg", { type: "maintainers" });
       const entry = mockLockfile.entries[key];
       if (entry) {
         entry.fetchedAt = Date.now() - 90000000; // Older than 24 hours
@@ -607,7 +607,7 @@ describe("CachedRegistry", () => {
 
       await cached.fetchPackage("test");
 
-      const key = cacheKey("npm", "test", "package");
+      const key = cacheKey("npm", "test", { type: "package" });
       const entry = mockLockfile.entries[key];
       expect(entry?.integrity).toMatch(/^sha256-[a-f0-9]{64}$/);
     });
@@ -635,8 +635,8 @@ describe("CachedRegistry", () => {
       // Concurrent fetches for different packages
       await Promise.all([cached.fetchPackage("alpha"), cached.fetchPackage("beta")]);
 
-      const alphaKey = cacheKey("npm", "alpha", "package");
-      const betaKey = cacheKey("npm", "beta", "package");
+      const alphaKey = cacheKey("npm", "alpha", { type: "package" });
+      const betaKey = cacheKey("npm", "beta", { type: "package" });
       expect(mockLockfile.entries[alphaKey]).toBeDefined();
       expect(mockLockfile.entries[betaKey]).toBeDefined();
     });
@@ -650,10 +650,12 @@ describe("CachedRegistry", () => {
       await cached.fetchDependencies("pkg", "1.0.0");
       await cached.fetchMaintainers("pkg");
 
-      const pkgEntry = mockLockfile.entries[cacheKey("npm", "pkg", "package")];
-      const versionsEntry = mockLockfile.entries[cacheKey("npm", "pkg", "versions")];
-      const depsEntry = mockLockfile.entries[cacheKey("npm", "pkg", "dependencies", "1.0.0")];
-      const maintainersEntry = mockLockfile.entries[cacheKey("npm", "pkg", "maintainers")];
+      const pkgEntry = mockLockfile.entries[cacheKey("npm", "pkg", { type: "package" })];
+      const versionsEntry = mockLockfile.entries[cacheKey("npm", "pkg", { type: "versions" })];
+      const depsEntry =
+        mockLockfile.entries[cacheKey("npm", "pkg", { type: "dependencies", version: "1.0.0" })];
+      const maintainersEntry =
+        mockLockfile.entries[cacheKey("npm", "pkg", { type: "maintainers" })];
 
       expect(pkgEntry?.ttl).toBe(DEFAULT_TTL.package);
       expect(versionsEntry?.ttl).toBe(DEFAULT_TTL.versions);
