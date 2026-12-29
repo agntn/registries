@@ -178,12 +178,14 @@ describe("Registries MCP server", () => {
     const fetch = vi.fn<typeof globalThis.fetch>(async () => new Response("", { status: 503 }));
     vi.stubGlobal("fetch", fetch);
     try {
-      const result = await callTool(
-        serverInfo,
-        registriesTools({ client: new RegistryClient({ maxRetries: 0, userAgent: "probe" }) }),
-        "registries_package",
-        { purl: "pkg:npm/defu" },
-      );
+      const result = await callTool({
+        info: serverInfo,
+        tools: registriesTools({
+          client: new RegistryClient({ maxRetries: 0, userAgent: "probe" }),
+        }),
+        name: "registries_package",
+        args: { purl: "pkg:npm/defu" },
+      });
       expect(result.isError).toBe(true);
       expect(fetch).toHaveBeenCalledOnce();
       expect(new Headers(fetch.mock.calls[0]?.[1]?.headers).get("User-Agent")).toBe("probe");
