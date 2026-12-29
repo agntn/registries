@@ -4,7 +4,7 @@ import { Registry } from "../core/registry.ts";
 import { normalizeLicense } from "../core/license.ts";
 import { normalizeRepositoryURL } from "../core/repository.ts";
 import { buildPURL } from "../core/purl.ts";
-import { rethrowFetchError } from "../core/errors.ts";
+import { NotFoundError, PkioError, rethrowFetchError } from "../core/errors.ts";
 
 interface NpmPerson {
   readonly name?: string;
@@ -12,7 +12,12 @@ interface NpmPerson {
   readonly url?: string;
 }
 
-/** npm registry API response for a single package. */
+/** npm can keep the name and publication history after the last version goes. */
+interface NpmPackageStub {
+  readonly versions?: never;
+  readonly time?: { readonly unpublished?: { readonly time: string } };
+}
+
 interface NpmPackageResponse {
   name: string;
   description?: string;
@@ -29,8 +34,8 @@ interface NpmPackageResponse {
         type?: string;
       };
   keywords?: string[];
-  "dist-tags": {
-    latest: string;
+  "dist-tags"?: {
+    latest?: string;
   };
   versions: Record<string, NpmVersion>;
   maintainers?: readonly NpmPerson[];
@@ -78,67 +83,69 @@ export class NpmRegistry extends Registry {
     return "npm";
   }
 
-  async fetchPackage(name: string, signal?: AbortSignal): Promise<Package> {
-    const encodedName = this.encodeName(name);
-    const url = `${this.baseURL}/${encodedName}`;
-
+  async #fetchDocument(name: string, signal?: AbortSignal): Promise<NpmPackageResponse> {
+    const url = `${this.baseURL}/${this.encodeName(name)}`;
     try {
-      const data = await this.client.getJSON<NpmPackageResponse>(url, signal);
-
-      const latestVersion = data["dist-tags"].latest;
-      const latestVersionData = data.versions[latestVersion];
-
-      const licenses = data.license
-        ? this.extractLicense(data.license)
-        : this.extractLicense(latestVersionData?.license);
-      const namespace = this.extractNamespace(name);
-
-      return {
-        name: data.name,
-        description: data.description || "",
-        homepage: data.homepage || "",
-        documentation: "",
-        repository: normalizeRepositoryURL(data.repository || ""),
-        licenses,
-        keywords: data.keywords ?? [],
-        namespace,
-        latestVersion,
-        metadata: {},
-      };
+      const data = await this.client.getJSON<NpmPackageResponse | NpmPackageStub>(url, signal);
+      if (data.time?.unpublished) {
+        const error = new NotFoundError(this.ecosystem(), name);
+        error.message += " (unpublished)";
+        throw error;
+      }
+      if (!data.versions) {
+        throw new PkioError("npm returned package metadata without a versions field");
+      }
+      return data;
     } catch (error) {
       rethrowFetchError(error, this.ecosystem(), { name });
     }
   }
 
+  async fetchPackage(name: string, signal?: AbortSignal): Promise<Package> {
+    const data = await this.#fetchDocument(name, signal);
+    const latestVersion = data["dist-tags"]?.latest ?? "";
+    const latestVersionData = data.versions[latestVersion];
+
+    const licenses = data.license
+      ? this.extractLicense(data.license)
+      : this.extractLicense(latestVersionData?.license);
+    const namespace = this.extractNamespace(name);
+
+    return {
+      name: data.name,
+      description: data.description || "",
+      homepage: data.homepage || "",
+      documentation: "",
+      repository: normalizeRepositoryURL(data.repository || ""),
+      licenses,
+      keywords: data.keywords ?? [],
+      namespace,
+      latestVersion,
+      metadata: {},
+    };
+  }
+
   async fetchVersions(name: string, signal?: AbortSignal): Promise<Version[]> {
-    const encodedName = this.encodeName(name);
-    const url = `${this.baseURL}/${encodedName}`;
+    const data = await this.#fetchDocument(name, signal);
+    return Object.entries(data.versions).map(([versionStr, versionData]) => {
+      const licenses = this.extractLicense(versionData.license);
+      const publishedAt = data.time?.[versionStr] ? new Date(data.time[versionStr]) : null;
+      const status = versionData.deprecated ? "deprecated" : "";
+      const integrity = versionData.dist?.integrity
+        ? versionData.dist.integrity
+        : versionData.dist?.shasum
+          ? `sha1-${versionData.dist.shasum}`
+          : "";
 
-    try {
-      const data = await this.client.getJSON<NpmPackageResponse>(url, signal);
-
-      return Object.entries(data.versions).map(([versionStr, versionData]) => {
-        const licenses = this.extractLicense(versionData.license);
-        const publishedAt = data.time?.[versionStr] ? new Date(data.time[versionStr]) : null;
-        const status = versionData.deprecated ? "deprecated" : "";
-        const integrity = versionData.dist?.integrity
-          ? versionData.dist.integrity
-          : versionData.dist?.shasum
-            ? `sha1-${versionData.dist.shasum}`
-            : "";
-
-        return {
-          number: versionStr,
-          publishedAt,
-          licenses,
-          integrity,
-          status,
-          metadata: {},
-        };
-      });
-    } catch (error) {
-      rethrowFetchError(error, this.ecosystem(), { name });
-    }
+      return {
+        number: versionStr,
+        publishedAt,
+        licenses,
+        integrity,
+        status,
+        metadata: {},
+      };
+    });
   }
 
   async fetchDependencies(
@@ -165,21 +172,14 @@ export class NpmRegistry extends Registry {
   }
 
   async fetchMaintainers(name: string, signal?: AbortSignal): Promise<Maintainer[]> {
-    const encodedName = this.encodeName(name);
-    const url = `${this.baseURL}/${encodedName}`;
+    const data = await this.#fetchDocument(name, signal);
+    const latestVersion = data.versions[data["dist-tags"]?.latest ?? ""];
 
-    try {
-      const data = await this.client.getJSON<NpmPackageResponse>(url, signal);
-      const latestVersion = data.versions[data["dist-tags"].latest];
-
-      return this.collectMaintainers(
-        data.maintainers,
-        latestVersion?.author,
-        latestVersion?.contributors,
-      );
-    } catch (error) {
-      rethrowFetchError(error, this.ecosystem(), { name });
-    }
+    return this.collectMaintainers(
+      data.maintainers,
+      latestVersion?.author,
+      latestVersion?.contributors,
+    );
   }
 
   urls(): URLBuilder {
