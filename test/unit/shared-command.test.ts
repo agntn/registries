@@ -1,7 +1,28 @@
+import { deps } from "../../src/commands/deps.ts";
 import { failureLines } from "../../src/commands/shared.ts";
+import { Client } from "../../src/core/client.ts";
 import { HTTPError, InvalidPURLError, RateLimitError } from "../../src/core/errors.ts";
 
 describe("failureLines", () => {
+  it("keeps npm's unpublish notice when deps looks up the latest version", async ({
+    onTestFinished,
+  }) => {
+    const get = vi.spyOn(Client.prototype, "getJSON").mockResolvedValue({
+      name: "gone",
+      time: { unpublished: { time: "2024-02-07T12:59:07.932Z" } },
+    });
+    onTestFinished(() => {
+      get.mockRestore();
+    });
+
+    const result = await deps({ purl: "npm/gone", cache: false });
+
+    expect(result.isError).toBe(true);
+    expect(result.content).toEqual([
+      { type: "text", text: "Package not found: npm/gone (unpublished)" },
+    ]);
+  });
+
   it("should print a clean message for RateLimitError", () => {
     expect(failureLines(new RateLimitError(120))).toEqual([
       "Rate limited by registry. Retry after 120s",

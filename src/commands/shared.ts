@@ -68,11 +68,7 @@ export function failureLines(error: unknown): readonly string[] {
  * @returns {readonly string[]} The lines with the PURL and the URL as they came.
  */
 function typedFailureLines(error: unknown): readonly string[] {
-  if (error instanceof NotFoundError) {
-    return [
-      `Package not found: ${error.ecosystem}/${error.packageName}${error.version ? `@${error.version}` : ""}`,
-    ];
-  }
+  if (error instanceof NotFoundError) return [error.message];
   if (error instanceof UnknownEcosystemError) {
     return [`Unknown ecosystem: ${error.ecosystem}`, `Supported: ${ecosystems().join(", ")}`];
   }

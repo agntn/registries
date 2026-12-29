@@ -1,6 +1,6 @@
 import { readdirSync } from "node:fs";
 import { Client } from "../../src/core/client.ts";
-import { NotFoundError, HTTPError } from "../../src/core/errors.ts";
+import { NotFoundError, HTTPError, PkioError } from "../../src/core/errors.ts";
 import { create } from "../../src/core/registry.ts";
 import { builtins } from "../../src/registries/index.ts";
 
@@ -89,6 +89,56 @@ describe("Registry Modules", () => {
       const registry = await create("npm", undefined, client);
 
       await expect(registry.fetchPackage("nonexistent-package-xyz")).rejects.toThrow(NotFoundError);
+    });
+
+    it.each(["fetchPackage", "fetchVersions", "fetchMaintainers"] as const)(
+      "%s reports an unpublished npm package even when the registry answers 200",
+      async (method) => {
+        const client = new Client();
+        vi.spyOn(client, "getJSON").mockResolvedValueOnce({
+          name: "template-ts",
+          time: { unpublished: { time: "2024-02-07T12:59:07.932Z", versions: ["1.0.11"] } },
+        });
+        const registry = await create("npm", undefined, client);
+
+        const lookup = registry[method]("template-ts");
+        await expect(lookup).rejects.toBeInstanceOf(NotFoundError);
+        await expect(lookup).rejects.toMatchObject({
+          packageName: "template-ts",
+          ecosystem: "npm",
+          message: "Package not found: npm/template-ts (unpublished)",
+        });
+      },
+    );
+
+    it("does not mistake missing versions for an unpublish", async () => {
+      const client = new Client();
+      vi.spyOn(client, "getJSON").mockResolvedValueOnce({ name: "partial" });
+      const registry = await create("npm", undefined, client);
+
+      const lookup = registry.fetchVersions("partial");
+      await expect(lookup).rejects.toBeInstanceOf(PkioError);
+      await expect(lookup).rejects.toThrow(
+        "npm returned package metadata without a versions field",
+      );
+    });
+
+    it("keeps the package and its maintainers when npm omits dist-tags", async () => {
+      const client = new Client();
+      vi.spyOn(client, "getJSON").mockResolvedValue({
+        name: "untagged",
+        versions: { "1.0.0": {} },
+        maintainers: [{ name: "alex" }],
+      });
+      const registry = await create("npm", undefined, client);
+
+      await expect(registry.fetchPackage("untagged")).resolves.toMatchObject({
+        name: "untagged",
+        latestVersion: "",
+      });
+      await expect(registry.fetchMaintainers("untagged")).resolves.toMatchObject([
+        { name: "alex" },
+      ]);
     });
 
     it("should fetch npm versions with integrity hashes", async () => {
