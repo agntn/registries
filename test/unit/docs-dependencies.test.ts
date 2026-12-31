@@ -35,6 +35,15 @@ function importedPackages(): Set<string> {
 }
 
 describe("docs dependencies", () => {
+  it("can run an explorer lookup without a Nuxt build", async () => {
+    const query = vi.importActual<{ resolveLookup: (purl: string) => Promise<unknown> }>(
+      "../../docs/server/utils/query.ts",
+    );
+    const lookup = query.then(({ resolveLookup }) => resolveLookup("pkg:npm/%40babel/core@7.0.0"));
+
+    await expect(lookup).resolves.toMatchObject({ name: "@babel/core", version: "7.0.0" });
+  });
+
   it("should declare every package the site imports, since the workspace hoists nothing", () => {
     const manifest = JSON.parse(readFileSync(`${docsDir}package.json`, "utf8")) as {
       readonly dependencies?: Readonly<Record<string, string>>;
